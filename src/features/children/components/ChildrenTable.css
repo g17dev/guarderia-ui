@@ -44,10 +44,10 @@
   width: 100%;
   min-height: 0;
   overflow-x: auto;
-  border-radius: 14px;
-  border: 1px solid var(--border);
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--card));
   background: var(--card);
-  box-shadow: 0 2px 10px rgba(25, 36, 58, .035);
+  box-shadow: none;
   scrollbar-width: thin;
 }
 
@@ -60,18 +60,19 @@
 
 /* Encabezados */
 .children-table thead tr {
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-subtle);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, var(--card));
+  background: color-mix(in srgb, var(--surface-subtle) 50%, var(--border));
 }
 
 .children-table th {
-  padding: 14px 16px;
+  padding: 10px 18px;
   text-align: left;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--muted-foreground);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -81,7 +82,7 @@
 
 /* Filas */
 .children-table tbody tr {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, var(--card));
   transition: background-color 180ms ease, box-shadow 180ms ease;
   animation: children-row-enter 300ms cubic-bezier(.2,.75,.25,1) both;
 }
@@ -101,7 +102,7 @@
 }
 
 .children-table tbody tr:hover {
-  background: color-mix(in srgb, var(--primary-soft) 62%, var(--card));
+  background: color-mix(in srgb, var(--surface-subtle) 55%, var(--card));
 }
 
 .children-table tbody tr:focus-visible {
@@ -115,7 +116,7 @@
 .children-table tbody tr:hover .td-child-inner > :first-child { transform: scale(1.045); box-shadow: 0 3px 8px rgba(25,36,58,.1); }
 
 .children-table td {
-  padding: 12px 16px;
+  padding: 11px 18px;
   color: var(--foreground);
   vertical-align: middle;
   cursor: pointer;
@@ -258,6 +259,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  line-height: 1.5;
 }
 
 .children-table .badge { padding: 5px 10px; }

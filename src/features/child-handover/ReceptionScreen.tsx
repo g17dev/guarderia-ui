@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../context/toastStore";
-import { LogIn, LogOut, RotateCcw, MousePointer2, ArrowLeft, UsersRound, ShieldX, ShieldAlert, CircleCheck, Info, ScanLine, ListX } from "lucide-react";
+import { LogIn, LogOut, RotateCcw, MousePointer2, ArrowLeft, UsersRound, ShieldX, ShieldAlert, CheckCircle2, LoaderCircle, Info, Fingerprint, PackageOpen, ListX } from "lucide-react";
 import { SelectChildStep } from "./SelectChildStep";
 import { AuthorizePickupStep } from "./AuthorizePickupStep";
 import { ConfirmPickupStep } from "./ConfirmPickupStep";
@@ -19,6 +19,7 @@ import "./ReceptionScreen.css";
 import { Button } from "../../components/ui/button";
 import { BelongingsEditor } from "./BelongingsEditor";
 import { MovementCommentInput } from "./components/MovementCommentInput";
+import { MovementCommentSection } from "./components/MovementCommentSection";
 import { carryExceptions, checkRemaining, emptyMovementDetails, outstandingBelongings, type MovementDetails, type EntryRegistration } from "./belongings";
 import type { OperationsState } from "./operations";
 
@@ -67,6 +68,17 @@ export function ReceptionScreen({ initialChildren = RECEPTION_EXAMPLE_CHILDREN, 
   const isConfirmation = ["review", "saving", "save-error"].includes(phase);
   const simulation = gateway.mode === "simulation";
   const compatibleAdults = action ? getCompatibleAdults(adults, { childIds: selectedIds, action }) : [];
+  const editingBelongings = phase === "belongings";
+  const identifying = phase === "ready" || phase === "denied" || phase === "verifying";
+  const canReadFingerprint = !!action && compatibleAdults.length > 0 && identifying;
+  const readingFingerprint = phase === "verifying";
+  const savingMovement = phase === "saving";
+  const canReturnToBelongings = simulation && !!sharedState;
+  const showMovementAction = editingBelongings || canReadFingerprint || isConfirmation;
+  const navigation = readingFingerprint ? "reading" : editingBelongings || phase === "ready" || phase === "denied" || phase === "review" ? "visible" : "hidden";
+  const fingerprintLabel = simulation ? "Simular huella" : "Leer huella";
+  const confirmationLabel = phase === "save-error" ? "Reintentar registro" : `Confirmar ${action === "entry" ? entryLabel.toLocaleLowerCase("es") : "salida"}`;
+  const movementActionLabel = editingBelongings ? "Continuar" : readingFingerprint ? "Leyendo huella…" : savingMovement ? "Guardando registro…" : isConfirmation ? confirmationLabel : phase === "denied" ? "Intentar de nuevo" : fingerprintLabel;
   const entryCandidates = getCompatibleAdults(adults, { childIds: selectedIds, action: "entry" });
   const pickupCandidates = getCompatibleAdults(adults, { childIds: selectedIds, action: "pickup" });
   const noCommonAdult = (canMove(selected, "entry") && !entryCandidates.length)
@@ -332,8 +344,7 @@ export function ReceptionScreen({ initialChildren = RECEPTION_EXAMPLE_CHILDREN, 
               {simulation && sharedState && action && phase === "belongings" && <>
                 <h2>Pertenencias y comentarios</h2>
                 <BelongingsEditor selected={selected} action={action} state={sharedState} details={movementDetails} disabled={false} needsDecision={needsDecision} onToggleNone={toggleNoBelongings} onChange={details => { setMovementDetails(details); setNeedsDecision(false); }} />
-                <section className="movement-comment" aria-labelledby="movement-comment-heading">
-                  <h3 id="movement-comment-heading">Comentario del movimiento</h3>
+                <MovementCommentSection hasComment={!!movementDetails.commonComment.trim() || selected.some(child => !!movementDetails.childComments[child.id]?.trim())}>
                   {selected.length > 1 && <label>Comentario común
                     <MovementCommentInput maxLength={1000} rows={2} value={movementDetails.commonComment}
                       placeholder="Opcional. Solo para este movimiento; no se envía a la familia."
@@ -344,7 +355,7 @@ export function ReceptionScreen({ initialChildren = RECEPTION_EXAMPLE_CHILDREN, 
                       placeholder="Opcional. Solo para este movimiento; no se envía a la familia."
                       onChange={event => setMovementDetails(previous => ({ ...previous, childComments: { ...previous.childComments, [child.id]: event.target.value } }))} />
                   </label>)}
-                </section>
+                </MovementCommentSection>
               </>}
 
               {phase === "blocked" && <div className="reception-blocked" role="alert">
@@ -366,29 +377,42 @@ export function ReceptionScreen({ initialChildren = RECEPTION_EXAMPLE_CHILDREN, 
                 state={simulation ? sharedState : undefined} />}
             </div>
             {isConfirmation && <p className="movement-review-reminder" role="note"><Info size={17} aria-hidden="true" /><span>Verifica que el adulto presente sea la persona identificada.</span></p>}
-            <footer className="reception-panel-footer" data-review={["review", "saving", "save-error"].includes(phase)} aria-label="Acciones del movimiento">
+            <footer className="reception-panel-footer" data-review={isConfirmation} data-belongings={editingBelongings} aria-label="Acciones del movimiento">
               {phase === "select" && entryContext && canMove(selected, "entry") && <p className="reception-entry-context" role="status"><Info size={22} aria-hidden="true" /><span>{entryContext}</span></p>}
               {phase === "select" && <div className="reception-actions">
                 <Button size="operational" variant="outline" className="reception-button" disabled={!canMove(selected, "entry") || !entryCandidates.length} onClick={() => chooseAction("entry")}>{reentry ? <RotateCcw size={18} aria-hidden="true" /> : <LogIn size={18} aria-hidden="true" />}{entryLabel}</Button>
                 <Button size="operational" variant="outline" className="reception-button" disabled={!canMove(selected, "pickup") || !pickupCandidates.length} onClick={() => chooseAction("pickup")}><LogOut size={18} aria-hidden="true" />Salida</Button>
               </div>}
-              {phase === "belongings" && <>
-                <div className="reception-actions">
-                  <Button size="operational" variant="outline" className="reception-button" onClick={() => continueToBiometrics(true)}>Omitir</Button>
-                  <Button size="operational" className="reception-button primary" onClick={() => continueToBiometrics()}>Continuar</Button>
+              {showMovementAction && <div className="reception-morph-primary">
+                {canReturnToBelongings && <Button size="operational" variant="outline" className="reception-button reception-morph-skip" inert={!editingBelongings} onClick={() => continueToBiometrics(true)}>Omitir</Button>}
+                <Button size="operational" className="reception-button primary reception-morph-main"
+                  aria-label={movementActionLabel} disabled={readingFingerprint || savingMovement} aria-busy={readingFingerprint || savingMovement || undefined}
+                  onClick={editingBelongings ? () => continueToBiometrics() : isConfirmation ? save : () => verify()}>
+                  <span className="reception-morph-labels" aria-hidden="true">
+                    <span data-current={editingBelongings}>Continuar</span>
+                    <span data-current={phase === "ready"}><Fingerprint size={18} />{fingerprintLabel}</span>
+                    <span data-current={phase === "denied"}><Fingerprint size={18} />Intentar de nuevo</span>
+                    <span data-current={readingFingerprint}><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />Leyendo huella…</span>
+                    <span data-current={isConfirmation && !savingMovement}><CheckCircle2 size={18} />{confirmationLabel}</span>
+                    <span data-current={savingMovement}><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />Guardando registro…</span>
+                  </span>
+                </Button>
+              </div>}
+              <div className="reception-morph-nav-clip" data-navigation={navigation} inert={navigation !== "visible"}>
+                <div className="reception-morph-nav-track">
+                  <div className="reception-flow-navigation reception-morph-navigation" data-single={!canReturnToBelongings}>
+                    {canReturnToBelongings && <button className="reception-button quiet reception-morph-back" inert={editingBelongings} onClick={backToBelongings}>
+                      <span className="reception-morph-icons" aria-hidden="true"><PackageOpen className="reception-nav-identify-icon" size={16} /><ArrowLeft className="reception-nav-review-icon" size={16} /></span>
+                      Volver a pertenencias
+                    </button>}
+                    <button className="reception-button quiet reception-morph-selection" onClick={changeSelection}>
+                      <span className="reception-morph-icons" aria-hidden="true"><UsersRound className="reception-nav-identify-icon" size={16} /><ArrowLeft className="reception-nav-review-icon" size={16} /></span>
+                      Cambiar selección
+                    </button>
+                  </div>
                 </div>
-              </>}
-              {action && compatibleAdults.length > 0 && ["ready", "denied", "verifying"].includes(phase) && <Button size="operational" className="reception-button primary full reception-biometric-action" loading={phase === "verifying"} onClick={() => verify()}>
-                {phase !== "verifying" && <ScanLine size={18} aria-hidden="true" />}
-                {phase === "verifying" ? "Leyendo huella…" : phase === "denied" ? "Intentar de nuevo" : simulation ? "Simular huella" : "Leer huella"}
-              </Button>}
-              {["review", "saving", "save-error"].includes(phase) && <Button size="operational" className="reception-button primary full" loading={phase === "saving"} onClick={save}>
-                {phase !== "saving" && <CircleCheck size={18} aria-hidden="true" />}
-                {phase === "saving" ? "Guardando registro…" : phase === "save-error" ? "Reintentar registro" : `Confirmar ${action === "entry" ? entryLabel.toLocaleLowerCase("es") : "salida"}`}
-              </Button>}
-
-              {action && ["blocked", "belongings", "ready", "denied", "review"].includes(phase) && <div className="reception-flow-navigation">
-                {simulation && sharedState && ["ready", "denied", "review"].includes(phase) && <button className={`reception-button quiet${phase === "review" ? " reception-review-back" : ""}`} onClick={backToBelongings}><ArrowLeft size={16} aria-hidden="true" />Volver a pertenencias</button>}
+              </div>
+              {action && phase === "blocked" && <div className="reception-flow-navigation">
                 <button className="reception-button quiet" onClick={changeSelection}><ArrowLeft size={16} aria-hidden="true" />Cambiar selección</button>
               </div>}
               {phase === "success" && <Button size="operational" className="reception-button primary full" onClick={reset} autoFocus>Siguiente familia</Button>}

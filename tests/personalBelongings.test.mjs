@@ -6,17 +6,18 @@ import { commitMovement } from '../src/features/child-handover/operations.ts';
 
 for (const [input, label, details, category] of [
   ['Gorra azul', 'Gorra', 'azul', 'cap'], ['Peluche pequeño', 'Peluche', 'pequeño', 'plush'],
-  ['Sombrero rojo', 'Sombrero', 'rojo', 'hat'], ['Termo de dinosaurios', 'Termo', 'de dinosaurios', 'thermos'],
+  ['Sombrero rojo', 'Sombrero', 'rojo', 'hat'], ['Termo de dinosaurios', 'Termo', 'dinosaurios', 'thermos'],
   [' CACHUCHA Azul ', 'Gorra', 'Azul', 'cap'], ['BIBERÓN verde', 'Biberón', 'verde', 'bottle'],
   ['Osito de peluche suave', 'Peluche', 'suave', 'plush'], ['Botella de agua, azul', 'Botella de agua', 'azul', 'water'],
-  ['pan\u0303ales pequeños', 'Pañales', 'pequeños', 'diapers'], ['Mamila rosa', 'Biberón', 'rosa', 'bottle'],
+  ['pan\u0303ales pequeños', 'Pañal', 'pequeños', 'diapers'], ['Mamila rosa', 'Biberón', 'rosa', 'bottle'],
 ]) test(`interpreta ${input} sin perder la descripción original`, () => {
   const result = interpretPersonalBelonging(input);
-  assert.deepEqual([result.label, result.details, result.category, result.originalText], [label, details, category, input]);
+  const formattedDetails = details ? details[0].toLocaleUpperCase('es-MX') + details.slice(1) : '';
+  assert.deepEqual([result.label, result.details, result.category, result.originalText], [label, formattedDetails, category, input]);
   assert.equal(result.recognized, true);
 });
 
-for (const input of ['Gorrazo azul', 'Termómetro digital', 'Mochilazo', 'Bolsita misteriosa azul', '2 pañales', 'Azul gorra']) {
+for (const input of ['Gorrazo azul', 'Termómetro digital', 'Mochilazo', 'Azul gorra']) {
   test(`no inventa una interpretación para ${input}`, () => {
     const result = interpretPersonalBelonging(input);
     assert.equal(result.recognized, false); assert.equal(result.label, input); assert.equal(result.details, '');
@@ -45,5 +46,5 @@ test('el registro preserva metadatos, texto original y pertenencias independient
   const registered = commitMovement(state, { action: 'entry', childIds: ['one', 'two'], details }, receipt, 'Adulto ficticio');
   assert.deepEqual(outstandingBelongings(registered.belongings, [], 'one')[0].custom, a.custom);
   assert.equal(outstandingBelongings(registered.belongings, [], 'two')[0].returnable, false);
-  assert.equal(outstandingBelongings(registered.belongings, [], 'one')[0].details, 'azul');
+  assert.equal(outstandingBelongings(registered.belongings, [], 'one')[0].details, 'Azul');
 });

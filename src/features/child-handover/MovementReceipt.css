@@ -1,4 +1,7 @@
 .reception-success { display: grid; gap: 14px; min-width: 0; overflow-wrap: anywhere; }
+.reception[data-phase="success"] .reception-panel-content { padding-block-end: 8px; }
+.reception-panel-content > .reception-success { display: flex; flex: 1 0 auto; flex-direction: column; }
+.reception-panel-content > .reception-success > .family-notice { margin-block-start: auto; }
 .reception-success-heading { display: flex; align-items: center; gap: 12px; }
 .reception-success-symbol { display: grid; place-items: center; flex: none; width: 62px; height: 62px; border-radius: 18px; background: var(--success-soft); color: var(--success); }
 .reception-success-heading > div:last-child { min-width: 0; }

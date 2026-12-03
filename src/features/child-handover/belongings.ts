@@ -1,3 +1,6 @@
+import type { PersonalCategory } from "./personalBelongingCatalog.ts";
+export type { PersonalCategory } from "./personalBelongingCatalog.ts";
+
 export const belongingCatalog = [
   { kind: "backpack", label: "Mochila", returnable: true },
   { kind: "water", label: "Botella de agua", returnable: true },
@@ -5,12 +8,11 @@ export const belongingCatalog = [
   { kind: "toy", label: "Juguete", returnable: true },
   { kind: "lunchbox", label: "Lonchera", returnable: true },
   { kind: "bottle", label: "Biberón", returnable: true },
-  { kind: "clothes", label: "Ropa", returnable: true },
+  { kind: "clothes", label: "Prendas", returnable: true },
   { kind: "blanket", label: "Cobija", returnable: true },
   { kind: "diapers", label: "Pañales", returnable: false },
 ] as const;
 export type BelongingKind = typeof belongingCatalog[number]["kind"] | "custom";
-export type PersonalCategory = Exclude<BelongingKind, "custom"> | "cap" | "hat" | "plush" | "thermos" | "generic";
 export type EntryBelonging = { kind: BelongingKind; label: string; quantity: number; details: string; returnable: boolean;
   custom?: { id: string; originalText: string; category: PersonalCategory } };
 export type EntryRegistration = { registration: "unrecorded" | "none" | "recorded"; items: EntryBelonging[] };
