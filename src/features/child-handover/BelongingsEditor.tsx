@@ -1,16 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, Check, Backpack, BottleWine, Box, CookingPot, Gamepad2, HatGlasses, Milk, Package, PackageCheck, PackageX, Minus, Pencil, Plus, Trash2, Shirt, Utensils, Waves } from "lucide-react";
+import { Check, CircleCheck, PackageCheck, PackageX, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { belongingCatalog, checkRemaining, frequentBelongings, outcomeLabels, outstandingBelongings, type BelongingKind, type BelongingCheck, type EntryBelonging, type PersonalCategory, type MovementDetails, type OutstandingBelonging } from "./belongings";
 import type { OperationsState } from "./operations";
 import type { Movement, ReceptionChild } from "./reception";
 import "./Belongings.css";
 import { AdditionalBelongings } from "./AdditionalBelongings";
+import { personalBelongingIcons, shortcutBelongingIcons } from "./belongingIcons";
+import { getPersonalCategory } from "./personalBelongingCatalog";
 
-const icons = { backpack: Backpack, water: BottleWine, container: CookingPot, toy: Gamepad2, lunchbox: Utensils, bottle: Milk, clothes: Shirt, blanket: Waves, diapers: Package, custom: Box };
 export function BelongingIcon({ kind, category }: { kind: BelongingKind; category?: PersonalCategory }) {
-  const personalIcons = { ...icons, cap: HatGlasses, hat: HatGlasses, plush: Gamepad2, thermos: BottleWine, generic: Package };
-  const Icon = kind === "custom" ? personalIcons[category ?? "generic"] : icons[kind];
+  const Icon = kind === "custom" ? personalBelongingIcons[getPersonalCategory(category ?? "generic").icon] : shortcutBelongingIcons[kind];
   return <Icon size={18} aria-hidden="true" />;
 }
 
@@ -179,7 +179,7 @@ function SelectedEntryItem({ item, onChange, onRemove, disabled, exiting, reduce
           <Button type="button" className="belonging-apply-action" size="operational" disabled={disabled} onClick={() => {
             setExpanded(false);
             editButton.current?.focus({ preventScroll: true });
-          }}><Check size={16} aria-hidden="true" />Aplicar cambios</Button>
+          }}><CircleCheck size={16} aria-hidden="true" />Aplicar cambios</Button>
         </div>
       </div>
       </div>
@@ -226,8 +226,8 @@ function SelectedEntryItems({ items, onChange, disabled }: {
   const focusSelection = (kind?: BelongingKind) => {
     const entry = container.current?.closest(".belonging-entry");
     const cards = [...entry?.querySelectorAll<HTMLButtonElement>(".belonging-frequent-card") ?? []];
-    (cards.find(button => !kind || button.dataset.kind === kind)
-      ?? entry?.querySelector<HTMLElement>(".belonging-more summary"))?.focus({ preventScroll: true });
+    (cards.find(button => !button.closest("[inert]") && (!kind || button.dataset.kind === kind))
+      ?? entry?.querySelector<HTMLElement>(".belonging-additional-toggle, .belonging-more summary"))?.focus({ preventScroll: true });
   };
   const clear = () => { focusSelection(); onChange([]); };
   if (!view.rows.length) return null;
@@ -279,15 +279,7 @@ export function EntryBelongings({ items, onChange, childId, history, registratio
       <p className="belonging-empty-title">Sin pertenencias para registrar</p>
       <p>Se indicó que el menor no trae artículos personales</p>
     </div>
-    <button
-      type="button"
-      className="reception-button quiet"
-      disabled={disabled}
-      onClick={onNone}
-    >
-      <ArrowLeft size={16} aria-hidden="true" />
-      Cambiar selección
-    </button>
+
   </div>;
   const controls = <>
     <div className={`belonging-shortcuts${compact ? " belonging-frequent-grid" : ""}`}>{common.map(frequentArticleButton)}</div>

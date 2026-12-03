@@ -52,20 +52,18 @@
 .movement-review-label { display: block; color: var(--text-secondary); font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; }
 .movement-review-comment { display: grid; gap: 3px; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
 .movement-review-comment + .movement-review-comment { padding-top: 8px; border-top: 1px solid var(--reception-line); }
-.movement-review-reminder { display: flex; align-items: flex-start; flex: 0 0 auto; gap: 7px; margin: 0 var(--panel-padding) 20px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--info-soft) 45%, var(--card)); color: var(--text-secondary); font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
-.movement-review-reminder > svg { flex-shrink: 0; margin-top: 1px; color: var(--info); }
+.movement-review-reminder { display: flex; align-items: center; flex: 0 0 auto; gap: 11px; margin: 0 var(--panel-padding) 6px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--info-soft) 45%, var(--card)); color: var(--text-secondary); font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.movement-review-reminder > svg { flex-shrink: 0; color: var(--info); }
 @container reception-panel (max-width: 420px) {
   .movement-review-people { grid-template-columns: minmax(0, 1fr); }
 }
 @container review-person-card (min-width: 220px) {
   .movement-review-person .child-avatar { width: 64px; height: 64px; font-size: 23px; }
 }
-.reception-panel-footer[data-review="true"] > .reception-button.primary { background: var(--success); border-color: var(--success); color: var(--primary-foreground); }
-.reception-panel-footer[data-review="true"] > .reception-button.primary:not(:disabled):hover { background: var(--success-hover); border-color: var(--success-hover); }
-.reception-panel-footer[data-review="true"] > .reception-button.primary:not(:disabled):active { background: color-mix(in srgb, var(--success-hover) 90%, var(--foreground)); border-color: var(--success-hover); }
-.reception-panel-footer[data-review="true"] > .reception-button.primary:focus-visible { outline: 3px solid var(--success); outline-offset: 3px; }
-.reception-panel-footer[data-review="true"] .reception-flow-navigation > .reception-review-back { color: var(--primary); font-weight: 500 !important; }
-.reception-panel-footer[data-review="true"] .reception-flow-navigation > button { flex: 0 1 auto; }
-.reception-panel-footer[data-review="true"] .reception-flow-navigation { justify-content: space-between; }
+.reception-panel-footer[data-review="true"] .reception-morph-main { background: var(--success); border-color: var(--success); color: var(--primary-foreground); }
+.reception-panel-footer[data-review="true"] .reception-morph-main:not(:disabled):hover { background: var(--success-hover); border-color: var(--success-hover); }
+.reception-panel-footer[data-review="true"] .reception-morph-main:not(:disabled):active { background: color-mix(in srgb, var(--success-hover) 90%, var(--foreground)); border-color: var(--success-hover); }
+.reception-panel-footer[data-review="true"] .reception-morph-main:focus-visible { outline: 3px solid var(--success); outline-offset: 3px; }
+.reception-panel-footer[data-review="true"] .reception-morph-navigation > .reception-morph-back { color: var(--primary); font-weight: 500 !important; }
 .reception-panel-content > .reception-review-options { margin-top: 0; border-top: 0; }
 .reception-review-options > summary { font-size: 12px; }

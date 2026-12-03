@@ -768,8 +768,8 @@
     flex: 1;
     min-height: 210px;
     overflow: auto;
-    border-radius: 10px;
-    border: 1px solid var(--border);
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, var(--card));
     background: var(--card);
 }
 
@@ -780,23 +780,30 @@
 }
 
 .payments-table thead tr {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, var(--card));
 }
 
 .payments-table th {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 7px 10px;
+    padding: 10px 16px;
     text-align: left;
-    font-size: 10px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
     color: var(--muted-foreground);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     white-space: nowrap;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-subtle);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, var(--card));
+    background: color-mix(in srgb, var(--surface-subtle) 50%, var(--border));
+}
+
+.payments-table th:nth-child(4),
+.payments-table th:nth-child(5),
+.payments-table th:nth-child(6) {
+    text-align: right;
 }
 
 .payments-table th::after {
@@ -806,11 +813,11 @@
     right: 0;
     bottom: -1px;
     height: 1px;
-    background: var(--border);
+    background: color-mix(in srgb, var(--border) 80%, var(--card));
 }
 
 .payments-table tbody tr {
-    border-bottom: 1px solid var(--surface-subtle);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, var(--card));
     transition: background 0.12s ease;
 }
 
@@ -819,11 +826,11 @@
 }
 
 .payments-table tbody tr:hover {
-    background: var(--primary-soft);
+    background: color-mix(in srgb, var(--surface-subtle) 55%, var(--card));
 }
 
 .payments-table td {
-    padding: 8px 12px;
+    padding: 11px 16px;
     color: var(--foreground);
     vertical-align: middle;
     white-space: nowrap;

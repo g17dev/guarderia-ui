@@ -1,38 +1,73 @@
-import { belongingCatalog, type EntryBelonging, type PersonalCategory } from "./belongings.ts";
+import type { EntryBelonging, PersonalCategory } from "./belongings.ts";
+import { getPersonalCategory, type PersonalIconName } from "./personalBelongingCatalog.ts";
+import { exactPersonalMatch, recognizePersonalWords } from "./personalBelongingRecognition.ts";
+import { containsMultipleObjects, extractPersonalQuantity, mentionsMedication, normalizePersonalText, remainingDetails } from "./personalBelongingText.ts";
+export { normalizePersonalText } from "./personalBelongingText.ts";
 
-export const normalizePersonalText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-MX").trim().replace(/\s+/g, " ");
-const categories: { category: PersonalCategory; label: string; aliases: string[]; returnable: boolean }[] = [
-  ...belongingCatalog.map(item => ({ category: item.kind, label: item.label, aliases: [item.label], returnable: item.returnable })),
-  { category: "cap", label: "Gorra", aliases: ["gorra", "cachucha"], returnable: true },
-  { category: "hat", label: "Sombrero", aliases: ["sombrero"], returnable: true },
-  { category: "plush", label: "Peluche", aliases: ["peluche", "oso de peluche", "osito de peluche"], returnable: true },
-  { category: "thermos", label: "Termo", aliases: ["termo"], returnable: true },
-  { category: "diapers", label: "Pañales", aliases: ["pañal", "panales"], returnable: false },
-  { category: "bottle", label: "Biberón", aliases: ["mamila"], returnable: true },
-  { category: "blanket", label: "Cobija", aliases: ["manta", "mantita"], returnable: true },
-];
-const aliases = categories.flatMap(category => category.aliases.map(alias => ({ ...category, words: normalizePersonalText(alias).split(" ") })))
-  .sort((a, b) => b.words.length - a.words.length);
-
-export function interpretPersonalBelonging(description: string) {
-  const text = description.trim();
-  const words = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)];
-  const match = words[0]?.index === 0 ? aliases.find(alias => alias.words.every((word, index) =>
-    words[index] && normalizePersonalText(words[index][0]) === word)) : undefined;
-  if (!match) return { label: text, details: "", category: "generic" as PersonalCategory, returnable: true, recognized: false, originalText: description };
-  const last = words[match.words.length - 1];
-  const details = text.slice(last.index! + last[0].length).trim().replace(/^[,:;-]+\s*/, "");
-  return { label: match.label, details, category: match.category, returnable: match.returnable, recognized: true, originalText: description };
+export interface PersonalBelongingInterpretation {
+  categoryId: PersonalCategory;
+  name: string;
+  details: string;
+  quantity: number;
+  icon: PersonalIconName;
+  originalText: string;
+  recognitionStatus: "recognized" | "ambiguous" | "unknown";
+  handling: "ordinary" | "medication";
+  message?: string;
+  returnable: boolean;
+  // Compatibility names used by existing callers.
+  label: string;
+  category: PersonalCategory;
+  recognized: boolean;
 }
 
-export function createPersonalBelonging(description: string, id: string, correction?: { label: string; details: string }): EntryBelonging {
-  const interpretation = interpretPersonalBelonging(correction?.label ?? description);
+export function interpretPersonalBelonging(description: string): PersonalBelongingInterpretation {
+  const { words, quantity } = extractPersonalQuantity(description);
+  const recognition = recognizePersonalWords(words);
+  const multiple = containsMultipleObjects(description, text => !!exactPersonalMatch(extractPersonalQuantity(text).words));
+  const medication = mentionsMedication(description);
+  const status = medication ? "unknown" : multiple ? "ambiguous" : recognition.status;
+  const match = status === "recognized" ? recognition.match : undefined;
+  const category = getPersonalCategory(match?.category.id ?? "generic");
+  const name = match ? category.name : multiple ? description.trim() : description.slice(words[0]?.start ?? 0).trim();
+  return {
+    categoryId: category.id, name, details: match ? remainingDetails(description, words, match.positions) : "",
+    quantity: multiple ? 1 : quantity, icon: category.icon, originalText: description, recognitionStatus: status,
+    returnable: category.returnable, label: name, category: category.id, recognized: status === "recognized",
+    handling: medication ? "medication" : "ordinary",
+    message: medication ? "Este artículo requiere manejo especial. Utiliza el procedimiento de medicamentos de la guardería; no se registrará como pertenencia ordinaria."
+      : multiple ? "Se detectaron varios objetos. Agrégalos por separado o conserva la frase como un artículo personalizado."
+        : status === "ambiguous" ? "La categoría no es clara. Puedes corregirla o conservar el artículo como personalizado."
+          : status === "unknown" && description.trim() ? "No reconocimos el tipo de artículo. Puedes corregirlo o agregarlo tal como lo escribiste" : undefined,
+  };
+}
+
+export interface PersonalBelongingCorrection {
+  label: string;
+  details: string;
+  quantity?: number;
+  category?: PersonalCategory;
+  returnable?: boolean;
+}
+
+export function createPersonalBelonging(description: string, id: string, correction?: PersonalBelongingCorrection): EntryBelonging {
+  return toPersonalBelonging(interpretPersonalBelonging(description), id, correction);
+}
+
+export function toPersonalBelonging(interpretation: PersonalBelongingInterpretation, id: string, correction?: PersonalBelongingCorrection): EntryBelonging {
+  if (interpretation.handling === "medication" || correction && mentionsMedication(correction.label + " " + correction.details)) {
+    throw new Error("Los medicamentos requieren manejo especial y no se registran como pertenencias ordinarias.");
+  }
+  const categoryId = correction?.category ?? (correction ? interpretPersonalBelonging(correction.label).category : interpretation.category);
+  const category = getPersonalCategory(categoryId);
   return { kind: "custom", label: correction ? correction.label.trim() : interpretation.label,
-    details: correction ? correction.details.trim() : interpretation.details, quantity: 1, returnable: interpretation.returnable,
-    custom: { id, originalText: description, category: interpretation.category } };
+    details: correction ? correction.details.trim() : interpretation.details,
+    quantity: correction?.quantity ?? interpretation.quantity, returnable: correction?.returnable ?? category.returnable,
+    custom: { id, originalText: interpretation.originalText, category: category.id } };
 }
 
 export function samePersonalBelonging(a: EntryBelonging, b: EntryBelonging) {
   return normalizePersonalText(a.label) === normalizePersonalText(b.label)
-    && normalizePersonalText(a.details) === normalizePersonalText(b.details) && a.returnable === b.returnable;
+    && normalizePersonalText(a.details) === normalizePersonalText(b.details) && a.returnable === b.returnable
+    && (a.custom?.category ?? "generic") === (b.custom?.category ?? "generic");
 }
